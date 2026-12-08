@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Cyber Runner: Race & Party Edition</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com"></script>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="top-controls">
+      <button type="button" class="btn-home" id="homeBtn">⌂ HOME</button>
+      <button type="button" class="btn-sfx" id="sfxBtn">🔊 SFX: ON</button>
+    </div>
+    <div class="timer-box" id="timerDisplay">⏱ 00:00.00</div>
+    <div class="stats" id="hud">CYBER RUNNER</div>
+  </div>
+
+  <div class="game-box">
+    <canvas id="c" width="860" height="440"></canvas>
+    <div class="toast hidden" id="toast">NEW SKIN UNLOCKED!</div>
+
+    <div class="screen" id="homeScreen">
+      <h1>CYBER RUNNER</h1>
+
+      <!-- LAYER 0: MINECRAFT-STYLE MAIN STACK -->
+      <div class="mc-stack" id="homeMain">
+        <button type="button" class="btn-play mc-btn" id="openSingleBtn">▶ SINGLEPLAYER</button>
+        <button type="button" class="btn-easy mc-btn" id="openRaceBtn">🏁 MULTIPLAYER</button>
+        <button type="button" class="btn-code mc-btn" id="openSkinsBtn">★ SKIN LOCKER</button>
+      </div>
+
+      <!-- LAYER 1: SINGLEPLAYER -->
+      <div class="tab-panel hidden" id="panelSingle">
+        <div class="mode-row single-header">
+          <button type="button" class="btn-home" id="backFromSingle">← BACK</button>
+          <div class="records-bar" id="recordsBar"></div>
+        </div>
+        <div class="mode-row">
+          <button type="button" class="btn-play" id="playBtn">▶ FULL CAMPAIGN</button>
+          <button type="button" class="btn-easy" id="endEasyBtn">∞ EASY</button>
+          <button type="button" class="btn-hard" id="endHardBtn">∞ HARD</button>
+          <button type="button" class="btn-imp" id="endImpBtn">∞ IMPOSSIBLE</button>
+        </div>
+        <div class="sec-title">Campaign Levels &amp; Personal Best Times</div>
+        <div class="lvl-grid" id="lvlGrid"></div>
+      </div>
+
+      <!-- LAYER 2: MULTIPLAYER -->
+      <div class="tab-panel hidden" id="panelRace">
+        <div class="mode-row race-header">
+          <button type="button" class="btn-home" id="backFromRace">← BACK</button>
+          <span class="sec-title race-title">Multiplayer Race Setup</span>
+          <span class="header-spacer"></span>
+        </div>
+        <div class="mode-row">
+          <span class="sec-title">Mode:</span>
+          <button type="button" class="opt-btn selected" id="oppBotBtn">🤖 VS BOT</button>
+          <button type="button" class="opt-btn" id="oppPartyBtn">🌐 ONLINE PARTY</button>
+          <span class="sec-title label-offset">Max Players:</span>
+          <button type="button" class="opt-btn selected" id="cnt2Btn">2P</button>
+          <button type="button" class="opt-btn" id="cnt3Btn">3P</button>
+          <button type="button" class="opt-btn" id="cnt4Btn">4P</button>
+          <button type="button" class="opt-btn" id="cnt5Btn">5P</button>
+        </div>
+        <div class="mode-row" id="botDiffRow">
+          <span class="sec-title">Bot Skill:</span>
+          <button type="button" class="opt-btn selected" id="botBadBtn">BAD</button>
+          <button type="button" class="opt-btn" id="botGoodBtn">GOOD</button>
+          <button type="button" class="opt-btn" id="botOverBtn">OVERLORD</button>
+        </div>
+        <div class="party-box hidden" id="partyPanel">
+          <div class="mode-row party-actions">
+            <button type="button" class="btn-code" id="createPartyBtn">CREATE PARTY</button>
+            <button type="button" class="btn-play" id="joinPartyBtn">JOIN PARTY</button>
+            <button type="button" class="btn-imp hidden" id="disbandPartyBtn">DISBAND PARTY</button>
+            <button type="button" class="btn-hard hidden" id="leavePartyBtn">LEAVE PARTY</button>
+          </div>
+          <div id="partyStatus" class="party-status">NOT IN A PARTY</div>
+          <div class="party-hint">Party stays active across races until the host disbands it. Guests can leave anytime.</div>
+        </div>
+        <div class="sec-title">Custom Random Race (Shows Live Opponent Meters)</div>
+        <div class="mode-row">
+          <span class="sec-title">Goal Meters:</span>
+          <input type="number" id="customMetersInput" class="meters-input" value="500" min="100" max="10000" step="50">
+          <button type="button" class="btn-easy" id="raceCustEasy">🏁 EASY</button>
+          <button type="button" class="btn-hard" id="raceCustHard">🏁 HARD</button>
+          <button type="button" class="btn-imp" id="raceCustImp">🏁 IMPOSSIBLE</button>
+        </div>
+        <div class="sec-title">Or Race on Any of the 20 Campaign Levels (Opponent Meters Hidden)</div>
+        <div class="lvl-grid" id="raceLvlGrid"></div>
+      </div>
+
+      <!-- LAYER 3: 50/50 SPLIT SKIN LOCKER -->
+      <div class="tab-panel hidden" id="panelSkins">
+        <div class="mode-row skins-header">
+          <button type="button" class="btn-home" id="backFromSkins">← BACK</button>
+          <div class="sec-title skins-title">Skin Locker &amp; Runner Preview</div>
+          <button type="button" class="btn-code" id="codeBtn">🔑 SECRET CODE</button>
+        </div>
+        <div class="skins-split">
+          <!-- LEFT 50%: LIVE RUNNER PREVIEW + USERNAME EDITOR -->
+          <div class="skins-preview-box">
+            <div class="sec-title preview-skin-name" id="previewSkinName">CYBER CYAN</div>
+            <canvas id="previewCanvas" class="preview-canvas" width="220" height="175"></canvas>
+            <div class="mode-row username-row">
+              <input type="text" id="usernameInput" class="username-input" maxlength="14" value="player" placeholder="Username...">
+              <button type="button" class="btn-easy save-name-btn" id="saveNameBtn">SAVE NAME</button>
+            </div>
+          </div>
+          <!-- RIGHT 50%: SKINS GRID -->
+          <div class="skins-list-box">
+            <div class="skin-grid locker-skin-grid" id="skinGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen hidden" id="endScreen">
+      <h1 id="endTitle" class="end-title">RUN COMPLETE!</h1>
+      <p id="endStats" class="end-stats"></p>
+      <div class="mode-row">
+        <button type="button" class="btn-play" id="retryBtn">↻ PLAY AGAIN</button>
+        <button type="button" class="btn-home" id="endHomeBtn">⌂ HOME MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="touch-bar">
+    <button type="button" class="touch-btn" id="touchLeft">◀ LEFT</button>
+    <button type="button" class="touch-btn" id="touchRight">RIGHT ▶</button>
+    <button type="button" class="touch-btn touch-jump" id="touchJump">▲ JUMP (x2)</button>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
