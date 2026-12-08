@@ -7059,8 +7059,8 @@ function loop() { update(); draw(); requestAnimationFrame(loop); }
 renderMenus();
 updatePartyUI();
 loop();
-</script>
-<script>
+
+
 // =========================================================================
 // PART 1A: CUSTOM WEAPON SKINS (SHOP + PROJECTILE COLORS)
 // =========================================================================
@@ -7130,9 +7130,9 @@ window.fireActiveWeapon = function() {
     }
   }
 };
-</script>
 
-<script>
+
+
 // =========================================================================
 // PART 1B: DAILY CHALLENGE FIX (1 MODIFIER + 1 FEATURE + STREAK)
 // =========================================================================
@@ -7255,9 +7255,9 @@ draw = function() {
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 860, 440); ctx.restore();
   }
 };
-</script>
 
-<script>
+
+
 // =========================================================================
 // PART 2B-1: 3,200PX CTF ARENA GENERATOR, MATCH LAUNCHER & COMBAT CONTROLS
 // =========================================================================
@@ -7350,9 +7350,9 @@ window.fireActiveWeapon = function() {
 };
 document.querySelector('.game-box').addEventListener('mousedown', function(e) { if (state === 'PLAY' && mode === 'CTF' && e.button === 0) window.fireActiveWeapon(); });
 window.addEventListener('keydown', function(e) { if (state === 'PLAY' && mode === 'CTF' && !e.repeat && (e.code === 'KeyF' || e.code === 'ShiftLeft')) window.fireActiveWeapon(); });
-</script>
 
-<script>
+
+
 // =========================================================================
 // PART 2B-2: CTF BOT AI, FLAG SCORING, RENDERING & LIVE RADAR BAR
 // =========================================================================
@@ -7464,8 +7464,8 @@ draw = function() {
 };
 var _prevRetryCtf = document.getElementById('retryBtn').onclick;
 document.getElementById('retryBtn').onclick = function() { if (mode === 'CTF') { endScreen.classList.add('hidden'); document.getElementById('ctfSelectModal').classList.remove('hidden'); return; } _prevRetryCtf(); };
-</script>
-<script>
+
+
 // =========================================================================
 // PART 3: CTF & STREAK TROPHIES, CATEGORIZED TROPHY ROOM & PROFILE SYNC
 // =========================================================================
@@ -7544,8 +7544,8 @@ function getAllCategorizedTrophies() {
   var sideBtn = document.getElementById('openAchSideBtn');
   if (sideBtn) sideBtn.onclick = function() { openHomeLayer('panelAch'); renderCatTrophies(); };
 })();
-</script>
-<script>
+
+
 // =========================================================================
 // 75-TIER TROPHY EXPANSION — PART 1 OF 2: TRACKERS & 20-TROPHY REGISTRY
 // =========================================================================
@@ -7586,8 +7586,8 @@ function getAllCategorizedTrophies() {
     { cat:'CREATOR', icon:'🧱', title:'World Architect', unit:'', tiers:Array.of(1), val:store.get('cr_stat_custom_clear','0')==='1'?1:0, desc:function(){return 'Build and beat your own level';} }
   ];
 }
-</script>
-<script>
+
+
 // =========================================================================
 // 75-TIER TROPHY EXPANSION — PART 2 OF 2: LIVE 75-TIER COUNTER & RENDERER
 // =========================================================================
@@ -7624,8 +7624,8 @@ showHome = function() {
 };
 
 refresh75TrophyCounter();
-</script>
-<script>
+
+
 // =========================================================================
 // RESTORE CAPTURE THE FLAG BUTTON & MAP PICKER
 // =========================================================================
@@ -7675,8 +7675,8 @@ refresh75TrophyCounter();
     };
   }
 })();
-</script>
-<script>
+
+
 // =========================================================================
 // CTF AI PRO: SOLID PLATFORM COLLISIONS, HAZARD DAMAGE & SMART A/D CONTROL
 // =========================================================================
