@@ -7848,7 +7848,7 @@ draw = function() {
     ctx.fillStyle = u.team === 'BLUE' ? '#3a86ff' : '#ff0055';
     ctx.fillRect(rx - 2.5, 11, 5, 12);
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.strokeRect(rx - 2.5, 11, 5, 12);
-  });
+  });st
 
   ctx.font = 'bold 11px monospace';
   ctfUnits.forEach(function(u, idx) {
@@ -7863,5 +7863,124 @@ draw = function() {
     }
   });
 }
+// === PRESTIGE CREDIT AUTO-REPAIR & FULL SYNC PATCH ===
+function repairPrestigeCredit() {
+  var changed1 = false, changed2 = false;
+  for (var i = 0; i < 30; i++) {
+    if ((lvlTimes[20 + i] > 0 || cleared.includes(20 + i)) && !prestigeCleared.includes(i)) {
+      prestigeCleared.push(i); changed1 = true;
+    }
+    if ((lvlTimes[50 + i] > 0 || cleared.includes(50 + i)) && !prestige2Cleared.includes(i)) {
+      prestige2Cleared.push(i); changed2 = true;
+    }
+  }
+  if (changed1) store.set('cr_prestige_cleared', JSON.stringify(prestigeCleared));
+  if (changed2) store.set('cr_prestige2_cleared', JSON.stringify(prestige2Cleared));
+  if (prestige2Cleared.includes(29) && store.get('cr_eternal_legit', '') !== '1') {
+    store.set('cr_eternal_legit', '1');
+    if (typeof grantCyberEternalSet === 'function') grantCyberEternalSet(false);
+  }
+}
+repairPrestigeCredit();
+
+var _fixPrestigeHook = startCampaign;
+startCampaign = function(idx, resetRun, fullRun) {
+  repairPrestigeCredit();
+  _fixPrestigeHook(idx, resetRun, fullRun);
+};
+// === FULL 75-TIER TROPHY ENGINE & STAT TRACKERS ===
+(function() {
+  document.querySelectorAll('#panelAch').forEach(function(el, idx) { if (idx > 0) el.remove(); });
+  document.querySelectorAll('#achCatTabs').forEach(function(el) { el.remove(); });
+  var activeTrophyCat = 'ALL';
+  var savedAchLvls = JSON.parse(store.get('cr_all_75_lvls', '{}'));
+  var _tToast = showToast;
+  showToast = function(msg) {
+    if (typeof msg === 'string') {
+      if (msg.indexOf('PARRIED & DEFLECTED') !== -1) store.set('cr_stat_parries', String(parseInt(store.get('cr_stat_parries', '0'), 10) + 1));
+      if (msg.indexOf('BLUE TEAM SCORED') !== -1) store.set('cr_stat_ctf_caps', String(parseInt(store.get('cr_stat_ctf_caps', '0'), 10) + 1));
+      if (msg.indexOf('BLUE FLAG RECOVERED') !== -1) store.set('cr_stat_ctf_recovers', String(parseInt(store.get('cr_stat_ctf_recovers', '0'), 10) + 1));
+    }
+    _tToast(msg);
+  };
+
+  var _tUpd = update;
+  var lastHK = 0;
+  update = function() {
+    var pm = mode, ps = state;
+    _tUpd();
+    if (mode === 'HORDE' && typeof hordeKills !== 'undefined' && hordeKills > lastHK) {
+      store.set('cr_stat_horde_kills', String(parseInt(store.get('cr_stat_horde_kills', '0'), 10) + (hordeKills - lastHK)));
+      lastHK = hordeKills;
+    } else if (mode !== 'HORDE') lastHK = 0;
+
+    if (mode === 'HORDE' && typeof hordeWave !== 'undefined' && hordeWave > parseInt(store.get('cr_horde_best', '0'), 10)) {
+      store.set('cr_horde_best', String(hordeWave));
+    }
+    if (ps === 'PLAY' && state === 'OVER') {
+      var title = (document.getElementById('endTitle').textContent || '');
+      if (pm === 'RACE' && title.indexOf('WON') !== -1) store.set('cr_stat_race_wins', String(parseInt(store.get('cr_stat_race_wins', '0'), 10) + 1));
+      if (pm === 'PVP' && title.indexOf('CHAMPION') !== -1) store.set('cr_pvp_wins', String(parseInt(store.get('cr_pvp_wins', '0'), 10) + 1));
+      if (pm === 'CTF' && title.indexOf('BLUE TEAM VICTORY') !== -1) store.set('cr_stat_ctf_wins', String(parseInt(store.get('cr_stat_ctf_wins', '0'), 10) + 1));
+      if (pm === 'DAILY' || title.indexOf('DAILY CHALLENGE') !== -1) store.set('cr_stat_dailies', String(parseInt(store.get('cr_stat_dailies', '0'), 10) + 1));
+      if (pm === 'CUSTOM_PLAY') store.set('cr_stat_custom_clear', '1');
+      repairPrestigeCredit();
+      eval75Trophies(false);
+    }
+  };
+
+  function get75List() {
+    return [
+      { cat: 'CAMPAIGN', icon: '⚡', title: 'Campaign Conqueror', unit: ' lvls', tiers: Array.of(5, 10, 15, 20), val: cleared.filter(function(i) { return i < 20; }).length, desc: function(t) { return 'Clear ' + t + ' Standard Levels'; } },
+      { cat: 'CAMPAIGN', icon: '👑', title: 'Prestige Ascendant', unit: ' trials', tiers: Array.of(1, 15, 30, 60), val: prestigeCleared.length + prestige2Cleared.length, desc: function(t) { return 'Clear ' + t + ' Prestige Trials'; } },
+      { cat: 'CAMPAIGN', icon: '🔥', title: 'Unstoppable Streak', unit: ' days', tiers: Array.of(2, 5, 10, 30), val: Math.max(dailyStreak || 0, parseInt(store.get('cr_daily_best_streak', '0'), 10)), desc: function(t) { return 'Reach a ' + t + '-day Daily streak'; } },
+      { cat: 'CAMPAIGN', icon: '📅', title: 'Daily Grinder', unit: ' days', tiers: Array.of(1, 3, 7, 14), val: parseInt(store.get('cr_stat_dailies', '0'), 10), desc: function(t) { return 'Complete ' + t + ' Daily Challenges'; } },
+      { cat: 'CAMPAIGN', icon: '👻', title: 'Ghost Chaser', unit: ' ghosts', tiers: Array.of(5, 15, 30, 50), val: savedGhosts ? Object.keys(savedGhosts).length : 0, desc: function(t) { return 'Record PB Ghosts on ' + t + ' levels'; } },
+      { cat: 'CAMPAIGN', icon: '🎓', title: 'Dojo Graduate', unit: '', tiers: Array.of(1), val: store.get('cr_tut_done', '0') === '1' ? 1 : 0, desc: function() { return 'Complete the Training Tutorial'; } },
+      { cat: 'MULTIPLAYER', icon: '🚩', title: 'Flag Bearer', unit: ' caps', tiers: Array.of(1, 5, 15, 30), val: parseInt(store.get('cr_stat_ctf_caps', '0'), 10), desc: function(t) { return 'Capture ' + t + ' enemy flags in CTF'; } },
+      { cat: 'MULTIPLAYER', icon: '🏆', title: 'CTF Champion', unit: ' wins', tiers: Array.of(1, 3, 10, 25), val: parseInt(store.get('cr_stat_ctf_wins', '0'), 10), desc: function(t) { return 'Win ' + t + ' CTF matches'; } },
+      { cat: 'MULTIPLAYER', icon: '🛡️', title: 'Base Defender', unit: ' returns', tiers: Array.of(1, 5, 15, 30), val: parseInt(store.get('cr_stat_ctf_recovers', '0'), 10), desc: function(t) { return 'Recover ' + t + ' dropped Blue flags'; } },
+      { cat: 'MULTIPLAYER', icon: '⚔️', title: 'Arena Gladiator', unit: ' wins', tiers: Array.of(1, 3, 5, 10), val: parseInt(store.get('cr_pvp_wins', '0'), 10), desc: function(t) { return 'Win ' + t + ' PvP Arena matches'; } },
+      { cat: 'MULTIPLAYER', icon: '🏁', title: 'Speed Demon', unit: ' wins', tiers: Array.of(1, 5, 15, 30), val: parseInt(store.get('cr_stat_race_wins', '0'), 10), desc: function(t) { return 'Win ' + t + ' Multiplayer Races'; } },
+      { cat: 'SURVIVAL', icon: '🏃', title: 'Marathon Runner', unit: 'm', tiers: Array.of(250, 500, 750, 1000), val: Math.max(bestMeters.EASY || 0, bestMeters.HARD || 0, bestMeters.IMPOSSIBLE || 0), desc: function(t) { return 'Reach ' + t + 'm in Endless'; } },
+      { cat: 'SURVIVAL', icon: '🧟', title: 'Horde Survivor', unit: ' waves', tiers: Array.of(3, 5, 8, 12), val: parseInt(store.get('cr_horde_best', '0'), 10), desc: function(t) { return 'Reach Wave ' + t + ' in Cyber Horde'; } },
+      { cat: 'SURVIVAL', icon: '💀', title: 'Horde Exterminator', unit: ' kills', tiers: Array.of(50, 250, 1000, 2500), val: parseInt(store.get('cr_stat_horde_kills', '0'), 10), desc: function(t) { return 'Defeat ' + t.toLocaleString() + ' Horde enemies'; } },
+      { cat: 'SURVIVAL', icon: '🗡️', title: 'Blade Master', unit: ' parries', tiers: Array.of(1, 10, 25, 50), val: parseInt(store.get('cr_stat_parries', '0'), 10), desc: function(t) { return 'Deflect ' + t + ' bolts with Katana'; } },
+      { cat: 'SURVIVAL', icon: '👹', title: 'Architect Slayer', unit: '', tiers: Array.of(1), val: bossDefeated ? 1 : 0, desc: function() { return 'Defeat the Omega Architect Boss'; } },
+      { cat: 'CREATOR', icon: '🪙', title: 'Shard Hoarder', unit: '🪙', tiers: Array.of(100, 300, 600, 1000, 10000), val: coins, desc: function(t) { return 'Hold ' + t.toLocaleString() + ' Shards at once'; } },
+      { cat: 'CREATOR', icon: '👕', title: 'Cyber Stylist', unit: ' skins', tiers: Array.of(5, 15, 25, 31), val: unlocked.length, desc: function(t) { return 'Unlock ' + t + ' Runner Skins'; } },
+      { cat: 'CREATOR', icon: '🔫', title: 'Arsenal Collector', unit: ' skins', tiers: Array.of(2, 4, 6), val: ownedWepSkins.length, desc: function(t) { return 'Own ' + t + ' Weapon Skins'; } },
+      { cat: 'CREATOR', icon: '🧱', title: 'World Architect', unit: '', tiers: Array.of(1), val: store.get('cr_stat_custom_clear', '0') === '1' ? 1 : 0, desc: function() { return 'Build and beat your own level'; } }
+    ];
+  }
+
+  function eval75Trophies(silent) {
+    var list = get75List(), earned = 0, total = 0, grid = document.getElementById('achGrid'), panel = document.getElementById('panelAch');
+    if (panel && !document.getElementById('achCatTabs')) {
+      var bar = document.createElement('div'); bar.id = 'achCatTabs'; bar.className = 'mode-row'; bar.style.cssText = 'width:100%;max-width:740px;gap:4px;';
+      bar.innerHTML = '<button type="button" class="opt-btn selected" data-c="ALL">🏆 ALL (20)</button><button type="button" class="opt-btn" data-c="CAMPAIGN">⚡ CAMPAIGN</button><button type="button" class="opt-btn" data-c="MULTIPLAYER">🚩 MULTIPLAYER</button><button type="button" class="opt-btn" data-c="SURVIVAL">🧟 SURVIVAL</button><button type="button" class="opt-btn" data-c="CREATOR">🎨 CREATOR</button>';
+      panel.insertBefore(bar, grid);
+      bar.querySelectorAll('[data-c]').forEach(function(b) {
+        b.onclick = function() { activeTrophyCat = b.getAttribute('data-c'); bar.querySelectorAll('[data-c]').forEach(function(x) { x.classList.remove('selected'); }); b.classList.add('selected'); eval75Trophies(true); };
+      });
+    }
+    if (grid) grid.innerHTML = '';
+    list.forEach(function(a, idx) {
+      total += a.tiers.length; var cur = 0;
+      a.tiers.forEach(function(t, i) { if (a.val >= t) cur = i + 1; });
+      earned += cur;
+      if (cur > (savedAchLvls[idx] || 0)) { savedAchLvls[idx] = cur; store.set('cr_all_75_lvls', JSON.stringify(savedAchLvls)); if (!silent) { playSfx('unlock'); showToast('🏆 ' + a.title.toUpperCase() + ' (LVL ' + cur + ')'); } }
+      if (grid && (activeTrophyCat === 'ALL' || activeTrophyCat === a.cat)) {
+        var mx = cur >= a.tiers.length, goalV = a.tiers[mx ? a.tiers.length - 1 : cur], pct = Math.min(100, Math.floor((a.val / goalV) * 100));
+        var card = document.createElement('div'); card.style.cssText = 'padding:7px 9px;border-radius:6px;background:' + (cur > 0 ? '#1a2436' : '#111222') + ';border:1px solid ' + (mx ? '#00ff88' : (cur > 0 ? '#ffd700' : '#2d3159')) + ';';
+        card.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:bold;color:' + (mx ? '#00ff88' : '#ffd700') + ';"><span>' + a.icon + ' ' + a.title + '</span><span>' + (mx ? '★ MAX' : 'LVL ' + cur + '/' + a.tiers.length) + '</span></div><div style="font-size:10px;color:#b8b8d9;margin:3px 0;">' + (mx ? 'Completed!' : a.desc(goalV) + ' (' + Math.min(a.val, goalV) + '/' + goalV + a.unit + ')') + '</div><div style="height:4px;background:#090910;border-radius:3px;"><div style="width:' + pct + '%;height:100%;background:#00f3ff;"></div></div>';
+        grid.appendChild(card);
+      }
+    });
+    var btn = document.getElementById('openAchSideBtn'); if (btn) { btn.textContent = '🏆 TROPHIES (' + earned + '/' + total + ')'; btn.onclick = function() { openHomeLayer('panelAch'); eval75Trophies(true); }; }
+    var lbl = document.getElementById('achCountLabel'); if (lbl) lbl.textContent = earned + ' / ' + total + ' TIERS';
+  }
+  eval75Trophies(true);
+})();
 
 
