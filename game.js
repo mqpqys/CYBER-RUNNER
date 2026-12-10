@@ -7890,8 +7890,9 @@ startCampaign = function(idx, resetRun, fullRun) {
 };
 // === FULL 75-TIER TROPHY ENGINE & STAT TRACKERS ===
 (function() {
-  document.querySelectorAll('#panelAch').forEach(function(el, idx) { if (idx > 0) el.remove(); });
-  document.querySelectorAll('#achCatTabs').forEach(function(el) { el.remove(); });
+  document.querySelectorAll('#panelAch .mode-row').forEach(function(el, idx) {
+    if (idx > 0) el.remove();
+  });
   var activeTrophyCat = 'ALL';
   var savedAchLvls = JSON.parse(store.get('cr_all_75_lvls', '{}'));
   var _tToast = showToast;
